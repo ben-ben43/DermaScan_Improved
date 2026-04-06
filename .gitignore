@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Datasets and large files
+HAM10000_images_part_1/
+HAM10000_images_part_2/
+dataset/
+*.csv
+*.pth
+
+# Generated outputs
+*.png
+*.txt
+*.json
+!requirements.txt
+
+# OS generated files
+.DS_Store
+Thumbs.db
