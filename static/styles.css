@@ -209,6 +209,12 @@ input[type="file"] {
     margin-bottom: 2rem;
 }
 
+.chart-container {
+    position: relative;
+    height: 260px;
+    width: 100%;
+}
+
 /* Context Menu */
 .custom-context-menu {
     position: absolute;

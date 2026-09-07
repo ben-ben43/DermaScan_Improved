@@ -19,8 +19,14 @@ dataset/
 *.csv
 *.pth
 
-# Generated outputs
+# Generated outputs & uploads
+static/uploads/*
+!static/uploads/.gitkeep
 *.png
+!confusion_matrix.png
+!model_accuracy_graph.png
+!model_proficiency_graph.png
+!training_curves.png
 *.txt
 *.json
 !requirements.txt

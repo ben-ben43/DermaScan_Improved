@@ -1,48 +1,78 @@
-# Skin Scan AI - Deep Learning Dermoscopy Assistant
+# DermaScan AI - Deep Learning Dermoscopy Assistant
 
-This project is a complete end-to-end machine learning pipeline and web application designed to predict skin cancer risk from dermoscopic images using the HAM10000 dataset.
+DermaScan AI is a full-stack, leak-free deep learning dermoscopy pipeline and web application designed to predict skin cancer risk from dermatoscopic images using the HAM10000 dataset.
 
-## Features
-- **3-Tier Risk Classification:** Maps 7 skin lesion types into an easy-to-understand risk level: `Cancer`, `Potential Cancer`, and `Not Cancer`.
-- **Advanced Model:** Uses Transfer Learning with a PyTorch EfficientNet-B3 backbone, augmented data, and class weighting to address the severe dataset imbalance.
-- **Modern Web Interface:** A Flask-powered web app with an aesthetic HTML/JS dashboard featuring drag-and-drop uploads, live previews, and interactive confidence charting (via Chart.js).
+---
 
-## Project Setup
+## Key Features
+- **7-Class Fine-Grained Architecture with 3-Tier Clinical Marginalization:** The neural network is trained directly on the 7 distinct ISIC diagnostic classes (`akiec`, `bcc`, `bkl`, `df`, `mel`, `nv`, `vasc`), avoiding artificial decision boundary blurring between malignancies and benign look-alikes. At inference time, softmax probabilities are marginalized into 3 clinical risk tiers:
+  - `Cancer` ($P(\text{mel}) + P(\text{bcc})$)
+  - `Potential Cancer` ($P(\text{akiec})$)
+  - `Not Cancer` ($P(\text{nv}) + P(\text{bkl}) + P(\text{df}) + P(\text{vasc})$)
+- **Strict Leak-Free Splitting:** Groups dataset splits strictly by `lesion_id` to ensure no patient overlap between train and validation partitions.
+- **Two-Stage Transfer Learning:** PyTorch EfficientNet-B3 with initial head warmup followed by backbone fine-tuning, 7-class balanced loss weighting, and Macro-F1 checkpointing.
+- **Hardened Web App:** Modern, responsive Flask UI with genuine HTML5 drag-and-drop, clipboard paste support, Chart.js confidence visualizations, SSRF mitigation, and collision-free uploads.
 
-### 1. Requirements
-Ensure you have Python installed. The main dependencies are:
-- `torch`, `torchvision` (PyTorch for deep learning)
-- `pandas`, `scikit-learn` (Data manipulation)
-- `flask` (Web Server)
-- `Pillow`, `matplotlib`, `seaborn` (Image processing and visualization)
+---
 
-Install them via:
-```bash
-pip install torch torchvision pandas scikit-learn flask pillow matplotlib seaborn
+## Project Structure
+```text
+├── dataset/                    # Generated train/val directories (7 class subfolders)
+├── static/
+│   ├── app.js                 # Drag-and-drop, clipboard paste, Chart.js logic
+│   ├── styles.css             # Dark mode theme and responsive styling
+│   └── uploads/               # Temporary user upload storage
+├── templates/
+│   └── index.html             # Web dashboard
+├── prepare_dataset.py         # Leak-free dataset splitter grouped by lesion_id into 7 classes
+├── train_model.py             # Two-stage 7-class training with balanced weights & Macro-F1 saving
+├── evaluate_model.py          # Unified metrics: 7-class & 3-tier reports, confusion matrices, ROC/PR & proficiency curves
+├── app.py                     # Secure Flask web server and 3-tier probability marginalization inference API
+├── requirements.txt           # Python dependencies
+└── best_model.pth             # Trained model weights checkpoint
 ```
 
-### 2. Dataset Preparation
-Ensure you have the HAM10000 dataset downloaded and extracted in the root of the project structure folder. Wait for the initial EDA script to split the dataset.
+---
+
+## Getting Started
+
+### 1. Requirements Installation
+Ensure you have Python 3.9+ installed, then install dependencies:
+```bash
+pip install -r requirements.txt
+```
+
+### 2. Dataset Preparation (Leak-Free 7 Classes)
+Place `HAM10000_metadata.csv` and the image folders (`HAM10000_images_part_1`, `HAM10000_images_part_2`) in the project root, then run:
+```bash
+python prepare_dataset.py --val_size 0.20 --clean
+```
 
 ### 3. Model Training
-To train the EfficientNet-B3 transfer learning model from scratch, run:
+Train the 7-class EfficientNet-B3 model with 3-stage progressive transfer learning and balanced sampling:
 ```bash
-python train_model.py
+python train_model.py --warmup_epochs 5 --finetune_epochs 8 --full_finetune_epochs 4 --batch_size 32
 ```
-This will run for 15 epochs, saving the best iteration to `best_model.pth`. Training curves are exported to `training_curves.png`.
+*The best checkpoint is automatically saved to `best_model.pth` based on peak validation Macro-F1 across all three phases.*
 
-### 4. Model Evaluation
-To generate metrics like classification reports and a visual confusion matrix (`confusion_matrix.png`):
+### 4. Comprehensive Model Evaluation
+Generate the classification reports, confusion matrices, and all analytical graphs:
 ```bash
-python evaluate_model.py
+python evaluate_model.py --model_path best_model.pth
 ```
+Outputs generated:
+- `confusion_matrix.png`: Side-by-side 7-class diagnostic and collapsed 3-tier clinical confusion matrices.
+- `model_accuracy_graph.png`: Per-class ROC and Precision-Recall curves.
+- `model_proficiency_graph.png`: Per-class F1, Recall, Precision, confidence distributions, and per-class accuracy.
 
-### 5. Running the Web App
-Start the Flask server:
+### 5. Running the Web Application
+Start the Flask application:
 ```bash
 python app.py
 ```
-Then navigate to `http://localhost:5000` in your web browser. Upload an image to see the model's top prediction and the confidence chart across all risk classes.
+Open your browser at `http://localhost:5000`. You can drag-and-drop lesion images, paste directly from your clipboard (`Ctrl+V` / `⌘+V`), or choose a file to receive an immediate risk assessment.
+
+---
 
 ## Medical Disclaimer
-> **Warning**: *This application is strictly for educational and research purposes.* It is not intended to be a substitute for professional medical advice, diagnosis, or treatment. Always seek the advice of your physician or other qualified health provider with any questions you may have regarding a medical condition.
+> **Important**: *This application is strictly for educational and research purposes.* It is not certified for clinical diagnostic use and must not replace evaluation by a qualified medical professional or certified dermatologist.
